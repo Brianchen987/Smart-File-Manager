@@ -1,0 +1,4 @@
+out/
+*.class
+.smartfm_trash/
+.vscode/
