@@ -40,7 +40,6 @@ SmartFM/
 │   ├── ShellContext.java         # 目前目錄、根目錄、垃圾桶位置
 │   ├── CommandParser.java        # 輸入字串 → Command（HashMap 註冊表）
 │   └── CommandInvoker.java       # undoStack / redoStack 與指令調度
-├── smart_file_manager_iterations_2_3_specification.md   # 後續迭代規格書
 └── README.md
 ```
 
@@ -49,6 +48,7 @@ SmartFM/
 ---
 
 ## 3. 編譯與執行
+
 
 在 `SmartFM/` 目錄下：
 
@@ -64,7 +64,7 @@ java -cp out Main
   ```bash
   mkdir D:\Workspace\sandbox
   cd D:\Workspace\sandbox
-  java -cp "D:\Workspace\Iteration2\SmartFM\out" Main
+  java -cp <專案路徑>\out Main
   ```
 
 - 如果 `tree` 的 `├──`、`│` 顯示成亂碼，改用：
@@ -74,6 +74,8 @@ java -cp out Main
   ```
 
 - 每次修改程式碼後都要重新編譯。
+
+- Windows 可直接執行 build.bat 編譯，demo.bat 會建立示範沙盒並啟動程式。
 
 ---
 
