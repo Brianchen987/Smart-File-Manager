@@ -9,7 +9,6 @@ public class HelpCommand implements Command {
         
         System.out.println("\n[Navigation & Viewing]");
         System.out.printf("  %-18s - %s%n", "ls", "List files and directories in the current path");
-        //"  tree [depth] - show the directory tree (default depth: 2)"
         System.out.printf("  %-18s - %s%n", "tree [depth]", "Show the directory tree (default depth: 2)");
         System.out.printf("  %-18s - %s%n", "pwd", "Print the current working directory");
         System.out.printf("  %-18s - %s%n", "cd <dir>", "Change current directory (supports '..')");
@@ -17,7 +16,7 @@ public class HelpCommand implements Command {
         System.out.println("\n[File & Directory Operations]");
         System.out.printf("  %-18s - %s%n", "mkdir <name>", "Create a new directory");
         System.out.printf("  %-18s - %s%n", "touch <name>", "Create a new empty file");
-        System.out.printf("  %-18s - %s%n", "cp <src> <dest>", "Copy a file or directory");
+        System.out.printf("  %-18s - %s%n", "cp <src> <dest>", "Copy a file (directories not supported)");
         System.out.printf("  %-18s - %s%n", "mv <src> <dest>", "Move or rename a file or directory");
         System.out.printf("  %-18s - %s%n", "rm <name>", "Move a file or directory to trash folder (undoable)");
 
