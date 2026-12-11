@@ -10,12 +10,15 @@ public class Main {
         CommandParser parser = new CommandParser(invoker);
         Scanner scanner = new Scanner(System.in);
 
-        System.out.println("=== Smart File Manager (Iteration 1) ===");
+        System.out.println("=== Smart File Manager ===");
         System.out.println("Type 'help' to list commands, or 'exit' to quit.\n");
 
         while (true) {
-
             System.out.print(context.getCurrentDirectory() + " > ");
+            if (!scanner.hasNextLine()) {
+                System.out.println();   // 換行，避免下一行接在提示符號後面
+                break;
+            }
             String input = scanner.nextLine().trim();
 
             if (input.isEmpty()) {
