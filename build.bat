@@ -5,7 +5,7 @@ if exist out rmdir /s /q out
 mkdir out
 
 echo [2/2] Compiling Smart File Manager...
-javac -encoding UTF-8 -d out Main.java model\*.java command\*.java cli\*.java
+javac -encoding UTF-8 -d out Main.java model\*.java command\*.java cli\*.java strategy\*.java
 
 if %errorlevel% neq 0 (
     echo.
