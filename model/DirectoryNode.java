@@ -14,15 +14,19 @@ public class DirectoryNode extends FileSystemNode{
     public DirectoryNode(Path path){
         super(path);
     }
+
+    // 重新讀取目前目錄的直接子項目。
     public void loadChildren(){
         children.clear();
         try(Stream<Path> stream = Files.list(path)){
             stream.forEach(childPath -> {
                 if (Files.isDirectory(childPath)) {
+                    // 資料夾節點遞迴載入其子項目。
                     DirectoryNode subDir = new DirectoryNode(childPath);
                     subDir.loadChildren();
                     children.add(subDir);
                 } else {
+                    // 非資料夾視為一般檔案。
                     children.add(new RegularFile(childPath));
                 }
             });
