@@ -19,6 +19,7 @@ public class HelpCommand implements Command {
         System.out.printf("  %-18s - %s%n", "cp <src> <dest>", "Copy a file (directories not supported)");
         System.out.printf("  %-18s - %s%n", "mv <src> <dest>", "Move or rename a file or directory");
         System.out.printf("  %-18s - %s%n", "rm <name>", "Move a file or directory to trash folder (undoable)");
+        System.out.printf("  %-18s - %s%n", "organize", "Sort files into folders by extension (undoable)");
 
         System.out.println("\n[History & Undo]");
         System.out.printf("  %-18s - %s%n", "undo", "Undo the last undoable operation");

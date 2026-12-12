@@ -1,6 +1,7 @@
 package cli;
 
 import command.*;
+import strategy.*;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ public class CommandParser {
             return new CopyCommand(args[0], args[1]);
         });
         registry.put("tree",  tokens -> new TreeCommand(parseDepth(tokens)));
+        registry.put("organize", tokens -> new OrganizeCommand(new ExtensionStrategy()));
     }
 
     public Command parse(String input) {
