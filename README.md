@@ -2,7 +2,7 @@
 
 以 Java 撰寫的終端機檔案管理員，用來實踐物件導向設計：抽象類別與繼承、Composite Pattern、Command Pattern（含 Undo / Redo）、Strategy Pattern、多型，並以 `java.nio.file` 操作真實檔案系統。
 
-「Smart」的部分是 `organize`：一個指令依檔案類型自動整理資料夾，並且可以完整復原。
+「Smart」的部分是 `organize`：一個指令依檔案類型（預設）或修改月份（`--by-date`）自動整理資料夾，並且可以完整復原。
 
 ## 1. 目前進度
 
@@ -11,7 +11,8 @@
 | Iteration 1 | 三層式架構、`ls` `pwd` `cd` `mkdir` `touch` `rm` `help` | 完成 | |
 | Iteration 2 | `CommandInvoker`、`undo` / `redo`、`cp` `mv`、垃圾桶式 `rm` | 完成 | `iteration-2` |
 | Iteration 3（已完成） | `tree [depth]`、`organize`（`OrganizationStrategy` + `ExtensionStrategy`） | 完成 | `iteration-3-organize` |
-| Iteration 3（規劃中） | `DateStrategy` 與 `organize --by-date`、`dedup`、`stats` | 規劃中 | |
+| Iteration 3（已完成） | `DateStrategy` 與 `organize --by-date` | 完成 | `iteration-3-date` |
+| Iteration 3（規劃中） | `dedup`、`stats` | 規劃中 | |
 
 ---
 
@@ -26,7 +27,8 @@ SmartFM/
 │   └── DirectoryNode.java            # 資料夾（容器節點）
 ├── strategy/                         # 【策略層】可抽換的分類演算法
 │   ├── OrganizationStrategy.java     # 介面：resolveCategory(FileSystemNode)
-│   └── ExtensionStrategy.java        # 依副檔名分類
+│   ├── ExtensionStrategy.java        # 依副檔名分類（預設）
+│   └── DateStrategy.java             # 依最後修改年月分類（--by-date）
 ├── command/                          # 【指令層】每個指令一個類別
 │   ├── Command.java                  # 指令統一介面（含 undo / isUndoable）
 │   ├── HelpCommand.java              # help
@@ -112,15 +114,15 @@ java -cp out Main
 | `cp <src> <dest>` | `CopyCommand` | 複製檔案；`dest` 是資料夾時沿用原檔名；不覆蓋、不支援資料夾 | ✔ |
 | `mv <src> <dest>` | `MoveCommand` | 移動或重新命名；`dest` 是資料夾時放進去；不覆蓋 | ✔ |
 | `rm <name>` | `DeleteCommand` | 移入垃圾桶（可處理非空資料夾） | ✔ |
-| `organize` | `OrganizeCommand` | 依副檔名把目前資料夾的檔案分到 `Images`、`Documents`、`Code`、`Others` | ✔ |
+| `organize [--by-date]` | `OrganizeCommand` | 預設依副檔名把目前資料夾的檔案分到 `Images`、`Documents`、`Code`、`Others`；加上 `--by-date` 則依最後修改年月分到 `2026-12` 這樣的資料夾 | ✔ |
 | `undo` | `UndoCommand` | 復原最近一個可復原的指令 | |
 | `redo` | `RedoCommand` | 重做最近一次被復原的指令 | |
 | `help` | `HelpCommand` | 顯示可用指令 | |
 | `exit` | *(Main 內建)* | 結束程式（按 Ctrl+D / Ctrl+Z 結束輸入也會正常離開） | |
 
-指令名稱不分大小寫。有參數的指令要求參數數量**剛好正確**，否則顯示 `Usage: ...`，因此目前不支援名稱含空格的路徑。
+指令名稱不分大小寫。有參數的指令要求參數數量**剛好正確**，否則顯示 `Usage: ...`，因此目前不支援名稱含空格的路徑。`organize` 是例外：可以不帶參數，或只帶 `--by-date`，其他寫法都顯示 `Usage: organize [--by-date]`。
 
-### `organize` 的分類規則
+### `organize` 的分類規則（預設：依副檔名）
 
 | 分類 | 副檔名（不分大小寫） |
 | --- | --- |
@@ -128,6 +130,15 @@ java -cp out Main
 | `Documents` | pdf、doc、docx、txt、md、ppt、pptx、xls、xlsx |
 | `Code` | java、py、js、ts、html、css、c、cpp |
 | `Others` | 其他所有檔案，包含沒有副檔名（`LICENSE`）、隱藏檔（`.gitignore`）、結尾是點（`file.`）；多段副檔名只看最後一段（`archive.tar.gz` → `gz` → `Others`） |
+
+### `organize --by-date` 的分類規則
+
+| 項目 | 說明 |
+| --- | --- |
+| 資料夾名稱 | 檔案**最後修改時間**的年月，格式 `yyyy-MM`，例如 `2026-12` |
+| 時區 | 使用電腦目前的時區 |
+| 讀不到時間 | 歸入 `Unknown` |
+| 其他行為 | 與依副檔名相同：只處理第一層檔案、不覆蓋、可 `undo` / `redo` |
 
 ---
 
@@ -155,8 +166,9 @@ java -cp out Main
 | --- | --- |
 | `OrganizationStrategy` | 介面，只有一個方法 `String resolveCategory(FileSystemNode node)`，回傳分類資料夾名稱 |
 | `ExtensionStrategy` | 以 `Map<String, String>`（副檔名 → 分類）查表，查不到回傳 `Others` |
+| `DateStrategy` | 以 `Files.getLastModifiedTime` 取得最後修改時間，格式化成 `yyyy-MM`；讀取失敗回傳 `Unknown` |
 
-**Strategy Pattern**：`OrganizeCommand` 只依賴 `OrganizationStrategy` 介面。新增分類規則（例如依日期）只需要新增一個實作類別，並在 `CommandParser` 多註冊一行，`OrganizeCommand` 本身不用修改（開放封閉原則）。
+**Strategy Pattern**：`OrganizeCommand` 只依賴 `OrganizationStrategy` 介面。新增分類規則只需要新增一個實作類別，並在 `CommandParser` 選擇它，`OrganizeCommand` 本身不用修改（開放封閉原則）。`DateStrategy` 就是這樣加進來的，不需要修改 `OrganizeCommand`。
 
 ### D. 互動層：`cli`
 
@@ -182,7 +194,7 @@ public interface Command {
 
 ## 6. 執行資料流
 
-輸入 `organize`：
+輸入 `organize`（`organize --by-date` 的差別只在步驟 2 傳入 `new DateStrategy()`）：
 
 1. `Main` 讀取字串，呼叫 `parser.parse("organize")`。
 2. `CommandParser` 從註冊表取出 `organize` 的建立函式，回傳 `new OrganizeCommand(new ExtensionStrategy())`。
@@ -226,6 +238,7 @@ public interface Command {
 | `undo` 前檢查 | 全部檢查通過才動手：目標都還在、原位置沒被佔用、目前位置不在本次新建的分類資料夾內 |
 | 分類資料夾 | 只刪除**這次新建**的資料夾（事先就存在的 `Images` 會保留）；資料夾內若已有別的檔案則保留並提示 |
 | 沒有東西可整理 | 丟出 `Nothing to organize.`，因此不會進入 undo 堆疊 |
+| 選擇 strategy | 由 `CommandParser` 決定：不帶參數用 `ExtensionStrategy`，`--by-date` 用 `DateStrategy`；`OrganizeCommand` 只拿到介面 |
 
 ---
 
@@ -256,6 +269,7 @@ sandbox/
 | 6 | `rm Documents/report.pdf`、`undo` | 垃圾桶機制：刪除可以還原（整理後 `report.pdf` 已經在 `Documents/` 裡） |
 | 7 | `cd archive`、`undo` | 路徑沿用：人在別的資料夾，仍然正確還原 `organize`，`ls` 看得到檔案回到沙盒根目錄 |
 | 8 | `redo`、`help` | 重做整理；指令清單 |
+| 9 | `undo`、`organize --by-date`、`tree` | 換一個 strategy，指令不變：檔案改依修改年月分類。示範檔案都是剛建立的，通常會全部落在同一個資料夾（例如 `2026-12`） |
 
 ---
 
@@ -278,7 +292,9 @@ sandbox/
 - `organize` 只整理目前資料夾的第一層；隱藏檔（如 `.gitignore`）會被歸到 `Others`。
 - `organize` 的 `undo` 如果在搬移中途因系統錯誤（權限、檔案被占用）失敗，可能只還原一部分。
 - `undo` 失敗（例如垃圾桶內容被外部刪除）時，該指令會留在堆疊頂端，需要重新啟動程式才能繼續復原更早的操作。
-- 不帶參數的指令（`ls`、`pwd`、`organize` 等）會忽略多餘的參數。
+- 不帶參數的指令（`ls`、`pwd`、`help`、`undo`、`redo`）會忽略多餘的參數；`organize` 與 `tree` 則會檢查參數。
+- `organize --by-date` 使用**最後修改時間**（不是建立時間），並依電腦目前的時區換算；檔案日期若在分類前被改過，分類結果會跟著改變。
+- 要測試不同月份，需要先把檔案的修改時間改舊（Linux / Git Bash：`touch -d "2026-10-05" a.txt`）；專案內建的 `touch` 只會建立新的空檔案，不能設定日期；在 Windows 上可以改用 PowerShell：`(Get-Item a.txt).LastWriteTime = '2026-10-05'`。
 - `cli` 與 `command` 之間有雙向引用（`UndoCommand` / `RedoCommand` 持有 `CommandInvoker`）；若要完全單向，可以改成讓 `Command` 透過 `ShellContext` 取得 invoker，或由 `Main` 處理 `undo` / `redo`。
 
 ---
@@ -287,8 +303,6 @@ sandbox/
 
 ```text
 SmartFM/
-├── strategy/
-│   └── DateStrategy.java            # 依修改年月分類（例如 2026-12）
 ├── service/
 │   └── DuplicateFinderService.java  # 依大小分組 + SHA-256 找重複檔
 └── command/
@@ -296,6 +310,5 @@ SmartFM/
     └── StatsCommand.java            # stats
 ```
 
-- `organize [--by-ext | --by-date]`：由 `CommandParser` 依參數選擇 strategy，`OrganizeCommand` 不需修改。
 - `stats`、`dedup` 遞迴掃描時要排除 `.smartfm_trash`。
 - 編譯指令屆時需加入 `service/*.java`。
