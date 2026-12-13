@@ -31,7 +31,17 @@ public class CommandParser {
             return new CopyCommand(args[0], args[1]);
         });
         registry.put("tree",  tokens -> new TreeCommand(parseDepth(tokens)));
-        registry.put("organize", tokens -> new OrganizeCommand(new ExtensionStrategy()));
+        registry.put("organize", tokens -> {
+            // 沒有參數 -> 依副檔名；--by-date -> 依修改日期；其他 -> 丟 usage
+            String usage = "Usage: organize [--by-date]";
+            if (tokens.length == 1) {
+                return new OrganizeCommand(new ExtensionStrategy());
+            }
+            if (tokens.length == 2 && tokens[1].equals("--by-date")) {
+                return new OrganizeCommand(new DateStrategy());
+            }
+            throw new IllegalArgumentException(usage);
+        });
     }
 
     public Command parse(String input) {
@@ -61,6 +71,7 @@ public class CommandParser {
         // 2. 否則回傳 tokens 中第 1 個到第 count 個（提示：Arrays.copyOfRange）
         return Arrays.copyOfRange(tokens, 1, count + 1);
     }
+    
     // for TreeCommand(int depth)
     private int parseDepth(String[] tokens) {
         String usage = "Usage: tree [depth]";
