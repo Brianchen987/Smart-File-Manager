@@ -91,8 +91,8 @@ java -cp out Main
 - 垃圾桶會建在**啟動程式時所在的資料夾**。測試 `rm`、`organize` 時請從獨立的沙盒資料夾啟動，避免影響原始碼：
 
   ```bash
-  mkdir D:\Workspace\sandbox
-  cd D:\Workspace\sandbox
+  mkdir <任一路徑>\sandbox
+  cd <任一路徑>\sandbox
   java -Dstdout.encoding=UTF-8 -cp <專案路徑>\out Main
   ```
 
